@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IA</title>
+<link rel="stylesheet" href="estilo.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236d8cff'/%3E%3Cstop offset='1' stop-color='%234f46e5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3C/svg%3E">
+<script>
+  document.documentElement.dataset.tema = localStorage.getItem('tema')
+    || (matchMedia('(prefers-color-scheme: light)').matches ? 'claro' : 'oscuro');
+</script>
+</head>
+<body>
+<header>
+  <h1>IA</h1>
+  <nav id="pestanas">
+    <button type="button" data-vista="chat" class="activa">💬 Chat</button>
+    <button type="button" data-vista="cargar">📥 Cargar</button>
+    <button type="button" data-vista="red">🧠 Red neuronal</button>
+    <button type="button" data-vista="auto">♻️ Autoaprendizaje</button>
+    <button type="button" data-vista="ajustes">⚙️ Ajustes</button>
+  </nav>
+  <div class="dato"><span>Preguntas que estudia</span><b id="sabe">0</b></div>
+  <div class="dato"><span>Neuronas ocultas</span><b id="neuronas">0</b></div>
+  <div class="dato"><span>Pasos de aprendizaje</span><b id="pasos">0</b></div>
+  <div class="dato"><span>Error (menos es mejor)</span><b id="error">—</b></div>
+  <div id="estado" class="etiqueta amarillo">Iniciando…</div>
+  <button type="button" id="temaBoton" title="Cambiar tema claro/oscuro">🌙</button>
+</header>
+<div class="progreso"><div id="barra"></div></div>
+
+<main data-vista="chat">
+  <div id="vistaChat" class="vista">
+    <aside class="tarjeta">
+      <div id="chat"></div>
+      <form id="formulario">
+        <input id="mensaje" placeholder="Escribe: hola (o pega una foto)" autocomplete="off">
+        <button id="enviar" disabled>Enviar</button>
+      </form>
+      <p class="pista">También puedes pegar o arrastrar una foto aquí: te digo qué creo que es.</p>
+      <details id="ensenarCaja">
+        <summary>Enséñale algo nuevo</summary>
+        <form id="ensenar">
+          <input id="pregunta" placeholder="Si te digo…" autocomplete="off">
+          <input id="respuesta" placeholder="Responde…" autocomplete="off">
+          <button>Enseñar</button>
+        </form>
+      </details>
+      <p class="pista" id="memoria">Cargando memoria…</p>
+    </aside>
+    <section class="tarjeta">
+      <h2>Cómo lo proceso</h2>
+      <div id="traza"><p class="pista">Escribe algo y aquí verás, paso a paso, cómo lo leo y de dónde sale mi respuesta.</p></div>
+    </section>
+  </div>
+
+  <div id="vistaCargar" class="vista">
+    <section class="tarjeta">
+      <h2>Dame algo para aprender</h2>
+      <p class="pista">No guardo una copia de lo que me des: solo lo que aprendo de ello.</p>
+      <label id="soltar">
+        <b>Arrastra aquí o haz clic</b>
+        <span>PDF, texto, imágenes o capturas (uno o varios)</span>
+        <input type="file" id="docArchivo" accept=".pdf,.txt,image/*" multiple>
+      </label>
+      <details class="mas">
+        <summary>Otras formas</summary>
+        <label class="pista">Una carpeta completa (con sus subcarpetas): <input type="file" id="docCarpeta" webkitdirectory></label>
+        <input id="docNombre" placeholder="Nombre del texto pegado, por ejemplo: kali" autocomplete="off">
+        <textarea id="docTexto" rows="4" placeholder="O pega aquí un texto"></textarea>
+        <button id="docLeer" type="button">Leer el texto pegado</button>
+        <button id="docProcesar" type="button" class="suave">Volver a procesar todos mis documentos</button>
+      </details>
+      <details class="mas" id="aprenderTodo">
+        <summary>Aprender de todo (temas de internet)</summary>
+        <p class="pista">Escribe un tema por línea: lo busco en Wikipedia o DuckDuckGo y me lo quedo aprendido.</p>
+        <textarea id="docTemas" rows="4" placeholder="inteligencia artificial&#10;agujero negro&#10;fotosíntesis&#10;historia de Roma"></textarea>
+        <button id="docAprenderTemas" type="button">Aprender estos temas</button>
+        <button id="docPararTemas" type="button" class="suave">Detener</button>
+        <p class="pista">También puedo buscar palabras que ya leí y todavía no entiendo.</p>
+        <label class="pista">Cuántas palabras: <input id="docCuantas" type="number" min="1" max="50" value="10"></label>
+        <button id="docCuriosidad" type="button" class="suave">Aprender palabras que no entiendo</button>
+      </details>
+      <details class="mas" id="fotos">
+        <summary>Reconocer fotos (qué objeto es)</summary>
+        <input id="fotoNombre" placeholder="Qué es, por ejemplo: router" autocomplete="off">
+        <input type="file" id="fotoArchivos" accept="image/*" multiple>
+        <button id="fotoAprender" type="button">Aprender estas fotos</button>
+        <label class="pista">¿Qué es esta foto? <input type="file" id="fotoPreguntar" accept="image/*"></label>
+      </details>
+      <h2>Pasos</h2>
+      <div id="bitacora"><p class="pista">Aquí aparece lo que voy haciendo.</p></div>
+    </section>
+    <section class="tarjeta" id="proceso">
+      <h2 id="tituloProceso">Lo que estoy viendo</h2>
+      <div class="visor">
+        <figure><canvas id="verOriginal"></canvas><figcaption id="pieOriginal">La página o la imagen</figcaption></figure>
+        <figure><canvas id="verLetras"></canvas><figcaption id="pieLetras">Las figuras que separo y la letra que creo que es cada una</figcaption></figure>
+      </div>
+      <div id="lectura"></div>
+      <h3>Texto que voy sacando</h3>
+      <pre id="verTexto">—</pre>
+      <div id="analisis"></div>
+    </section>
+  </div>
+
+  <div id="vistaAuto" class="vista">
+    <section class="tarjeta">
+      <h2>Autoaprendizaje de verdad</h2>
+      <p class="pista">Aprende de lo que hablamos, de tus correcciones y de tus libros. Cada minuto repasa un poco y se pone a prueba con preguntas que todavía no ha visto, para saber de verdad cuánto le está sirviendo.</p>
+      <div class="acciones">
+        <button id="autoAhora" type="button">Reentrenar ahora (ciclo corto)</button>
+        <button id="reentrenarTodo" type="button">Reentrenar TODO (todos mis cursos)</button>
+        <button id="autoProbar" type="button" class="suave">Probar la red</button>
+      </div>
+      <div id="autoResumen"></div>
+      <p class="pista" id="autoPrueba"></p>
+    </section>
+    <section class="tarjeta">
+      <h2>De dónde aprende</h2>
+      <div id="autoFuentes"></div>
+      <h3>Últimos ciclos</h3>
+      <div id="autoHistorial"></div>
+    </section>
+  </div>
+
+  <div id="vistaAjustes" class="vista">
+    <section class="tarjeta">
+      <h2>Ajustes de tu IA</h2>
+      <p class="pista">Tú decides. Un 0 quiere decir sin límite. Se guardan solos en tu memoria.</p>
+      <div id="listaAjustes"></div>
+      <button id="pararCadena" type="button" class="suave">Detener la cadena de palabras que está aprendiendo</button>
+      <button id="podarRed" type="button" class="suave">Recortar las neuronas que no aportan nada</button>
+      <p class="pista">Por un error ya corregido, a la red de letras le nacieron de golpe miles de neuronas vacías (sin ninguna conexión todavía) que solo la hacen más lenta sin aportar nada. Esto no borra ninguna pregunta, respuesta, palabra ni hecho aprendido: eso vive aparte.</p>
+      <p class="pista" id="avisoAjustes"></p>
+    </section>
+  </div>
+
+  <div id="vistaRed" class="vista">
+    <section class="tarjeta">
+      <div class="acciones">
+        <button id="verRed" type="button">Red neuronal</button>
+        <button id="verIdeas" type="button" class="suave">Lo que sabe (razonamiento)</button>
+        <button id="verSumas" type="button" class="suave">Aprende a sumar</button>
+        <button id="verDeducir" type="button" class="suave">Aprende a deducir</button>
+        <button id="verPalabras" type="button" class="suave">Aprende palabras</button>
+        <button id="verMapa" type="button" class="suave">Mapa de palabras</button>
+        <button id="verTodo" type="button" class="suave">Ver todo</button>
+        <button id="centrar" type="button" class="suave">Centrar</button>
+        <button id="ampliar" type="button" hidden>Ampliar grafo</button>
+      </div>
+      <p class="pista">Ctrl + rueda: acercar o alejar. Arrastrar: moverse. Doble clic o «Centrar»: volver.</p>
+      <canvas id="grafo"></canvas>
+      <p class="pista" id="detalle">Pasa el mouse sobre una neurona para ver su número.</p>
+      <div id="soloRed" style="display:contents">
+        <p class="pista"><span class="col-azul">Azul</span>: positivo. <span class="col-rojo">Rojo</span>: negativo. Se dibujan solo las conexiones que más influyen.</p>
+        <canvas id="curva"></canvas>
+        <p class="pista">Curva del error mientras entrena.</p>
+      </div>
+    </section>
+  </div>
+</main>
+<script src="datos.js"></script>
+<script src="red.js"></script>
+<script src="aprende.js"></script>
+<script src="razon.js"></script>
+<script src="buscar.js"></script>
+<script src="palabras.js"></script>
+<script src="pdftexto.js"></script>
+<script src="imagenes.js"></script>
+<script src="deducir.js"></script>
+<script src="vectores.js"></script>
+<script src="intencion.js"></script>
+<script src="vista.js"></script>
+<script src="visual.js"></script>
+<script src="autoaprender.js"></script>
+<script>
+  (function () {
+    const boton = document.getElementById('temaBoton');
+    const pintar = () => { boton.textContent = document.documentElement.dataset.tema === 'claro' ? '☀️' : '🌙'; };
+    pintar();
+    boton.addEventListener('click', () => {
+      const nuevo = document.documentElement.dataset.tema === 'claro' ? 'oscuro' : 'claro';
+      document.documentElement.dataset.tema = nuevo;
+      localStorage.setItem('tema', nuevo);
+      pintar();
+    });
+  })();
+</script>
+</body>
+</html>
